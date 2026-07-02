@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>易利氣磁力｜蝦皮業績分析表</title>
+<style>
+  :root{
+    --blue:#DDEBF7; --blue-text:#2E5C99; --blue-strong:#2a78d6;
+    --yellow:#FFF2CC; --yellow-text:#BF8F00; --yellow-strong:#eda100;
+    --orange:#FCE4D6; --orange-text:#C55A11; --orange-strong:#eb6834;
+    --gray:#F4F3EF; --gray-text:#5F5E5A; --gray-strong:#c3c2b7;
+    --ink:#2C2C2A; --sub:#767570; --border:#E3E1D9; --bg:#FBFAF7;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,"PingFang TC","Microsoft JhengHei",Arial,sans-serif;
+    padding:32px 20px 60px;
+  }
+  .wrap{max-width:1080px; margin:0 auto;}
+  header{
+    background:linear-gradient(135deg,#2E4E7E,#4472C4);
+    color:#fff; padding:24px 28px; border-radius:14px; margin-bottom:8px;
+  }
+  header h1{margin:0 0 6px; font-size:22px; font-weight:600;}
+  header p{margin:0; font-size:13px; opacity:0.85;}
+
+  .legend{
+    display:flex; flex-wrap:wrap; gap:10px; margin:18px 0 22px;
+  }
+  .chip{
+    display:flex; align-items:center; gap:7px; padding:7px 14px;
+    border-radius:999px; font-size:13px; font-weight:600; cursor:pointer;
+    border:1.5px solid transparent; user-select:none; transition:opacity .15s;
+    background:#fff; box-shadow:0 1px 2px rgba(0,0,0,0.05);
+  }
+  .chip .dot{width:10px; height:10px; border-radius:50%;}
+  .chip.off{opacity:0.35;}
+  .chip.blue{color:var(--blue-text);} .chip.blue .dot{background:var(--blue-strong);}
+  .chip.yellow{color:var(--yellow-text);} .chip.yellow .dot{background:var(--yellow-strong);}
+  .chip.orange{color:var(--orange-text);} .chip.orange .dot{background:var(--orange-strong);}
+  .chip.gray{color:var(--gray-text);} .chip.gray .dot{background:var(--gray-strong);}
+  .chip.active-border{border-color:currentColor;}
+
+  .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:24px;}
+  .card{background:#fff; border:1px solid var(--border); border-radius:12px; padding:14px 16px;}
+  .card .label{font-size:12px; color:var(--sub); margin-bottom:6px;}
+  .card .value{font-size:22px; font-weight:700;}
+  .card .sub{font-size:12px; color:var(--sub); margin-top:4px;}
+
+  .panel{background:#fff; border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:24px;}
+  .panel h2{font-size:15px; margin:0 0 14px; font-weight:600;}
+  canvas{max-width:100%;}
+
+  table{width:100%; border-collapse:collapse; font-size:13px;}
+  thead th{
+    background:#2E4E7E; color:#fff; text-align:center; padding:9px 6px;
+    position:sticky; top:0; font-weight:600;
+  }
+  tbody td{padding:7px 6px; text-align:center; border-bottom:1px solid var(--border);}
+  tbody tr.blue td{background:var(--blue); color:var(--blue-text);}
+  tbody tr.yellow td{background:var(--yellow); color:var(--yellow-text);}
+  tbody tr.orange td{background:var(--orange); color:var(--orange-text);}
+  tbody tr td.tag{font-weight:700;}
+  .table-wrap{max-height:520px; overflow-y:auto; border-radius:10px; border:1px solid var(--border);}
+
+  .note{font-size:12px; color:var(--sub); margin-top:14px; line-height:1.6;}
+  .count-badge{font-size:12px; color:var(--sub); margin-bottom:10px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>易利氣磁力｜蝦皮業績分析表</h1>
+    <p>資料範圍：2026/1/1 – 2026/6/30　|　雙數日＝1/11、2/2、3/3、4/4、5/5、6/6　|　點擊下方標籤可篩選圖表與表格</p>
+  </header>
+
+  <div class="legend">
+    <div class="chip blue active-border" data-cat="雙數日"><span class="dot"></span>雙數日</div>
+    <div class="chip yellow active-border" data-cat="18號"><span class="dot"></span>18號</div>
+    <div class="chip orange active-border" data-cat="25號"><span class="dot"></span>25號</div>
+    <div class="chip gray active-border" data-cat="一般日"><span class="dot"></span>一般日</div>
+  </div>
+
+  <div class="cards" id="summaryCards"></div>
+
+  <div class="panel">
+    <h2>每日業績趨勢（標註雙數日／18號／25號）</h2>
+    <div style="position:relative;height:280px;">
+      <canvas id="trendChart" role="img" aria-label="2026年1至6月蝦皮每日業績趨勢圖，標註雙數日、18號、25號特殊日期"></canvas>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>各日期類型平均業績比較</h2>
+    <div style="position:relative;height:240px;">
+      <canvas id="avgChart" role="img" aria-label="各日期類型平均業績長條圖"></canvas>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>明細資料表</h2>
+    <div class="count-badge" id="countBadge"></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>日期</th><th>月</th><th>日</th><th>星期</th><th>蝦皮業績</th><th>日期類型</th></tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    <p class="note">淺藍底＝雙數日、淺黃底＝18號、淺橘底＝25號，一般日維持白底。點擊上方標籤可只顯示勾選的日期類型。</p>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const DATA = [{"date":"1/1","sales":5659,"cat":"一般日"},{"date":"1/2","sales":2805,"cat":"一般日"},{"date":"1/3","sales":3812,"cat":"一般日"},{"date":"1/4","sales":7445,"cat":"一般日"},{"date":"1/5","sales":2920,"cat":"一般日"},{"date":"1/6","sales":4409,"cat":"一般日"},{"date":"1/7","sales":4189,"cat":"一般日"},{"date":"1/8","sales":4169,"cat":"一般日"},{"date":"1/9","sales":8535,"cat":"一般日"},{"date":"1/10","sales":9197,"cat":"一般日"},{"date":"1/11","sales":29615,"cat":"雙數日"},{"date":"1/12","sales":975,"cat":"一般日"},{"date":"1/13","sales":3208,"cat":"一般日"},{"date":"1/14","sales":4350,"cat":"一般日"},{"date":"1/15","sales":850,"cat":"一般日"},{"date":"1/16","sales":2187,"cat":"一般日"},{"date":"1/17","sales":6082,"cat":"一般日"},{"date":"1/18","sales":15425,"cat":"18號"},{"date":"1/19","sales":7362,"cat":"一般日"},{"date":"1/20","sales":0,"cat":"一般日"},{"date":"1/21","sales":10958,"cat":"一般日"},{"date":"1/22","sales":2187,"cat":"一般日"},{"date":"1/23","sales":4554,"cat":"一般日"},{"date":"1/24","sales":6978,"cat":"一般日"},{"date":"1/25","sales":11016,"cat":"25號"},{"date":"1/26","sales":6725,"cat":"一般日"},{"date":"1/27","sales":6080,"cat":"一般日"},{"date":"1/28","sales":3100,"cat":"一般日"},{"date":"1/29","sales":790,"cat":"一般日"},{"date":"1/30","sales":3753,"cat":"一般日"},{"date":"1/31","sales":5108,"cat":"一般日"},{"date":"2/1","sales":6195,"cat":"一般日"},{"date":"2/2","sales":38501,"cat":"雙數日"},{"date":"2/3","sales":5058,"cat":"一般日"},{"date":"2/4","sales":11468,"cat":"一般日"},{"date":"2/5","sales":6345,"cat":"一般日"},{"date":"2/6","sales":2900,"cat":"一般日"},{"date":"2/7","sales":6133,"cat":"一般日"},{"date":"2/8","sales":6823,"cat":"一般日"},{"date":"2/9","sales":16379,"cat":"一般日"},{"date":"2/10","sales":8162,"cat":"一般日"},{"date":"2/11","sales":6588,"cat":"一般日"},{"date":"2/12","sales":7739,"cat":"一般日"},{"date":"2/13","sales":2487,"cat":"一般日"},{"date":"2/14","sales":8473,"cat":"一般日"},{"date":"2/15","sales":7260,"cat":"一般日"},{"date":"2/16","sales":850,"cat":"一般日"},{"date":"2/17","sales":8997,"cat":"一般日"},{"date":"2/18","sales":19608,"cat":"18號"},{"date":"2/19","sales":2831,"cat":"一般日"},{"date":"2/20","sales":2962,"cat":"一般日"},{"date":"2/21","sales":11714,"cat":"一般日"},{"date":"2/22","sales":8771,"cat":"一般日"},{"date":"2/23","sales":9473,"cat":"一般日"},{"date":"2/24","sales":7771,"cat":"一般日"},{"date":"2/25","sales":17018,"cat":"25號"},{"date":"2/26","sales":11985,"cat":"一般日"},{"date":"2/27","sales":4317,"cat":"一般日"},{"date":"2/28","sales":15422,"cat":"一般日"},{"date":"3/1","sales":27128,"cat":"一般日"},{"date":"3/2","sales":8789,"cat":"一般日"},{"date":"3/3","sales":24410,"cat":"雙數日"},{"date":"3/4","sales":9777,"cat":"一般日"},{"date":"3/5","sales":7652,"cat":"一般日"},{"date":"3/6","sales":6571,"cat":"一般日"},{"date":"3/7","sales":14794,"cat":"一般日"},{"date":"3/8","sales":7488,"cat":"一般日"},{"date":"3/9","sales":18928,"cat":"一般日"},{"date":"3/10","sales":11666,"cat":"一般日"},{"date":"3/11","sales":9706,"cat":"一般日"},{"date":"3/12","sales":3557,"cat":"一般日"},{"date":"3/13","sales":4778,"cat":"一般日"},{"date":"3/14","sales":4420,"cat":"一般日"},{"date":"3/15","sales":690,"cat":"一般日"},{"date":"3/16","sales":8988,"cat":"一般日"},{"date":"3/17","sales":10754,"cat":"一般日"},{"date":"3/18","sales":25986,"cat":"18號"},{"date":"3/19","sales":2748,"cat":"一般日"},{"date":"3/20","sales":3189,"cat":"一般日"},{"date":"3/21","sales":3277,"cat":"一般日"},{"date":"3/22","sales":6067,"cat":"一般日"},{"date":"3/23","sales":7591,"cat":"一般日"},{"date":"3/24","sales":3557,"cat":"一般日"},{"date":"3/25","sales":17538,"cat":"25號"},{"date":"3/26","sales":6330,"cat":"一般日"},{"date":"3/27","sales":1550,"cat":"一般日"},{"date":"3/28","sales":4330,"cat":"一般日"},{"date":"3/29","sales":2259,"cat":"一般日"},{"date":"3/30","sales":8456,"cat":"一般日"},{"date":"3/31","sales":4518,"cat":"一般日"},{"date":"4/1","sales":0,"cat":"一般日"},{"date":"4/2","sales":2170,"cat":"一般日"},{"date":"4/3","sales":2170,"cat":"一般日"},{"date":"4/4","sales":19108,"cat":"雙數日"},{"date":"4/5","sales":10246,"cat":"一般日"},{"date":"4/6","sales":3950,"cat":"一般日"},{"date":"4/7","sales":0,"cat":"一般日"},{"date":"4/8","sales":6628,"cat":"一般日"},{"date":"4/9","sales":3410,"cat":"一般日"},{"date":"4/10","sales":7527,"cat":"一般日"},{"date":"4/11","sales":6088,"cat":"一般日"},{"date":"4/12","sales":6670,"cat":"一般日"},{"date":"4/13","sales":3789,"cat":"一般日"},{"date":"4/14","sales":5370,"cat":"一般日"},{"date":"4/15","sales":5200,"cat":"一般日"},{"date":"4/16","sales":7054,"cat":"一般日"},{"date":"4/17","sales":12068,"cat":"一般日"},{"date":"4/18","sales":25277,"cat":"18號"},{"date":"4/19","sales":4920,"cat":"一般日"},{"date":"4/20","sales":4498,"cat":"一般日"},{"date":"4/21","sales":0,"cat":"一般日"},{"date":"4/22","sales":6430,"cat":"一般日"},{"date":"4/23","sales":4070,"cat":"一般日"},{"date":"4/24","sales":1230,"cat":"一般日"},{"date":"4/25","sales":16114,"cat":"25號"},{"date":"4/26","sales":11669,"cat":"一般日"},{"date":"4/27","sales":2936,"cat":"一般日"},{"date":"4/28","sales":6135,"cat":"一般日"},{"date":"4/29","sales":11717,"cat":"一般日"},{"date":"4/30","sales":9152,"cat":"一般日"},{"date":"5/1","sales":6080,"cat":"一般日"},{"date":"5/2","sales":10067,"cat":"一般日"},{"date":"5/3","sales":12489,"cat":"一般日"},{"date":"5/4","sales":10601,"cat":"一般日"},{"date":"5/5","sales":33378,"cat":"雙數日"},{"date":"5/6","sales":10000,"cat":"一般日"},{"date":"5/7","sales":15277,"cat":"一般日"},{"date":"5/8","sales":9772,"cat":"一般日"},{"date":"5/9","sales":6076,"cat":"一般日"},{"date":"5/10","sales":9933,"cat":"一般日"},{"date":"5/11","sales":6539,"cat":"一般日"},{"date":"5/12","sales":5778,"cat":"一般日"},{"date":"5/13","sales":8528,"cat":"一般日"},{"date":"5/14","sales":5580,"cat":"一般日"},{"date":"5/15","sales":6705,"cat":"一般日"},{"date":"5/16","sales":11414,"cat":"一般日"},{"date":"5/17","sales":17029,"cat":"一般日"},{"date":"5/18","sales":27805,"cat":"18號"},{"date":"5/19","sales":4209,"cat":"一般日"},{"date":"5/20","sales":8799,"cat":"一般日"},{"date":"5/21","sales":699,"cat":"一般日"},{"date":"5/22","sales":4809,"cat":"一般日"},{"date":"5/23","sales":9860,"cat":"一般日"},{"date":"5/24","sales":10129,"cat":"一般日"},{"date":"5/25","sales":16296,"cat":"25號"},{"date":"5/26","sales":2679,"cat":"一般日"},{"date":"5/27","sales":2820,"cat":"一般日"},{"date":"5/28","sales":8740,"cat":"一般日"},{"date":"5/29","sales":4247,"cat":"一般日"},{"date":"5/30","sales":5098,"cat":"一般日"},{"date":"5/31","sales":1050,"cat":"一般日"},{"date":"6/1","sales":14822,"cat":"一般日"},{"date":"6/2","sales":3737,"cat":"一般日"},{"date":"6/3","sales":2047,"cat":"一般日"},{"date":"6/4","sales":10438,"cat":"一般日"},{"date":"6/5","sales":5913,"cat":"一般日"},{"date":"6/6","sales":15610,"cat":"雙數日"},{"date":"6/7","sales":3200,"cat":"一般日"},{"date":"6/8","sales":8247,"cat":"一般日"},{"date":"6/9","sales":4506,"cat":"一般日"},{"date":"6/10","sales":5686,"cat":"一般日"},{"date":"6/11","sales":8887,"cat":"一般日"},{"date":"6/12","sales":4686,"cat":"一般日"},{"date":"6/13","sales":5657,"cat":"一般日"},{"date":"6/14","sales":9051,"cat":"一般日"},{"date":"6/15","sales":14434,"cat":"一般日"},{"date":"6/16","sales":9474,"cat":"一般日"},{"date":"6/17","sales":9184,"cat":"一般日"},{"date":"6/18","sales":36077,"cat":"18號"},{"date":"6/19","sales":3978,"cat":"一般日"},{"date":"6/20","sales":7559,"cat":"一般日"},{"date":"6/21","sales":6580,"cat":"一般日"},{"date":"6/22","sales":2578,"cat":"一般日"},{"date":"6/23","sales":6296,"cat":"一般日"},{"date":"6/24","sales":2799,"cat":"一般日"},{"date":"6/25","sales":26522,"cat":"25號"},{"date":"6/26","sales":2379,"cat":"一般日"},{"date":"6/27","sales":3496,"cat":"一般日"},{"date":"6/28","sales":5186,"cat":"一般日"},{"date":"6/29","sales":5386,"cat":"一般日"},{"date":"6/30","sales":1579,"cat":"一般日"}];
+
+const WEEKDAY_MAP = {0:'日',1:'一',2:'二',3:'三',4:'四',5:'五',6:'六'};
+// weekday not stored per-row originally in this compact set; recompute from date assuming 2026
+function getWeekday(dateStr){
+  const [m,d] = dateStr.split('/').map(Number);
+  const dt = new Date(2026, m-1, d);
+  return WEEKDAY_MAP[dt.getDay()];
+}
+DATA.forEach(r=>{ r.month = Number(r.date.split('/')[0]); r.day = Number(r.date.split('/')[1]); r.weekday = getWeekday(r.date); });
+
+const COLORS = {
+  '雙數日': {strong:'#2a78d6', bg:'#DDEBF7', text:'#2E5C99', cls:'blue'},
+  '18號':   {strong:'#eda100', bg:'#FFF2CC', text:'#BF8F00', cls:'yellow'},
+  '25號':   {strong:'#eb6834', bg:'#FCE4D6', text:'#C55A11', cls:'orange'},
+  '一般日': {strong:'#c3c2b7', bg:'#F4F3EF', text:'#5F5E5A', cls:'gray'}
+};
+const ORDER = ['雙數日','18號','25號','一般日'];
+
+let activeCats = new Set(ORDER);
+
+function summarize(rows){
+  const out = {};
+  ORDER.forEach(c=>out[c] = {count:0, total:0});
+  rows.forEach(r=>{ out[r.cat].count++; out[r.cat].total += r.sales; });
+  return out;
+}
+
+function render(){
+  const rows = DATA.filter(r => activeCats.has(r.cat));
+
+  // legend chip states
+  document.querySelectorAll('.chip').forEach(chip=>{
+    const cat = chip.dataset.cat;
+    chip.classList.toggle('off', !activeCats.has(cat));
+  });
+
+  // summary cards (always full dataset stats, per category)
+  const sum = summarize(DATA);
+  const cardsEl = document.getElementById('summaryCards');
+  cardsEl.innerHTML = ORDER.map(cat=>{
+    const s = sum[cat];
+    const avg = s.count ? Math.round(s.total/s.count) : 0;
+    return `<div class="card">
+      <div class="label" style="color:${COLORS[cat].text}">${cat}</div>
+      <div class="value">${avg.toLocaleString()}</div>
+      <div class="sub">平均業績 · 共${s.count}天 · 加總 ${s.total.toLocaleString()}</div>
+    </div>`;
+  }).join('');
+
+  // table
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = rows.map(r=>{
+    const cls = r.cat === '一般日' ? '' : COLORS[r.cat].cls;
+    return `<tr class="${cls}">
+      <td>${r.date}</td><td>${r.month}</td><td>${r.day}</td><td>${r.weekday}</td>
+      <td>${r.sales.toLocaleString()}</td><td class="tag">${r.cat}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('countBadge').textContent = `顯示 ${rows.length} / ${DATA.length} 筆`;
+
+  // trend chart
+  const labels = rows.map(r=>r.date);
+  const sales = rows.map(r=>r.sales);
+  const pointColors = rows.map(r=>COLORS[r.cat].strong);
+  const pointRadii = rows.map(r=> r.cat === '一般日' ? 1.5 : 7);
+
+  if(window.trendChartInst) window.trendChartInst.destroy();
+  window.trendChartInst = new Chart(document.getElementById('trendChart'), {
+    type:'line',
+    data:{ labels, datasets:[{
+      data: sales, borderColor:'#c3c2b7', borderWidth:1.5,
+      pointBackgroundColor:pointColors, pointBorderColor:pointColors,
+      pointRadius:pointRadii, pointHoverRadius:pointRadii.map(r=>r+2),
+      tension:0.15, fill:false
+    }]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false},
+        tooltip:{ callbacks:{
+          title:(items)=>labels[items[0].dataIndex],
+          label:(item)=>'業績 '+item.parsed.y.toLocaleString()
+        }}
+      },
+      scales:{
+        x:{ ticks:{ maxTicksLimit:12, color:'#898781' }, grid:{ display:false } },
+        y:{ ticks:{ color:'#898781', callback:v=>v.toLocaleString() }, grid:{ color:'#e1e0d9' } }
+      }
+    }
+  });
+
+  // avg bar chart
+  const avgLabels = ORDER.filter(c=>activeCats.has(c));
+  const avgData = avgLabels.map(c=> sum[c].count ? Math.round(sum[c].total/sum[c].count) : 0);
+  const avgColors = avgLabels.map(c=>COLORS[c].strong);
+
+  if(window.avgChartInst) window.avgChartInst.destroy();
+  window.avgChartInst = new Chart(document.getElementById('avgChart'), {
+    type:'bar',
+    data:{ labels:avgLabels, datasets:[{ data:avgData, backgroundColor:avgColors, borderRadius:4, maxBarThickness:60 }]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false},
+        tooltip:{ callbacks:{ label:item=>'平均業績 '+item.parsed.y.toLocaleString() } } },
+      scales:{
+        x:{ ticks:{ color:'#898781' }, grid:{ display:false } },
+        y:{ ticks:{ color:'#898781', callback:v=>v.toLocaleString() }, grid:{ color:'#e1e0d9' } }
+      }
+    }
+  });
+}
+
+document.querySelectorAll('.chip').forEach(chip=>{
+  chip.addEventListener('click', ()=>{
+    const cat = chip.dataset.cat;
+    if(activeCats.has(cat)){
+      if(activeCats.size > 1) activeCats.delete(cat);
+    } else {
+      activeCats.add(cat);
+    }
+    render();
+  });
+});
+
+render();
+</script>
+</body>
+</html>
